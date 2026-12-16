@@ -1,0 +1,39 @@
+---
+import CodeLayout from '../../layouts/CodeLayout.astro';
+const base = import.meta.env.BASE_URL;
+---
+<CodeLayout title="How it's built" page="overview">
+  <h1>How Brew Haven is built</h1>
+  <p>
+    Brew Haven is a <strong>headless Shopify</strong> store. Shopify keeps the products, prices, stock and checkout.
+    The storefront you are looking at is a separate <strong>Astro</strong> site that talks to Shopify through the
+    <strong>Storefront GraphQL API</strong>.
+  </p>
+
+  <h2>Why headless?</h2>
+  <ul>
+    <li><strong>Speed:</strong> every product page is plain HTML built ahead of time, so there's no theme engine and very little JavaScript.</li>
+    <li><strong>Freedom:</strong> the design isn't limited by a Shopify theme. It's my own HTML and CSS.</li>
+    <li><strong>Shopify still does the hard parts:</strong> inventory, payments, taxes and checkout.</li>
+  </ul>
+
+  <h2>Stack</h2>
+  <table>
+    <tbody>
+      <tr><td>Front end</td><td>Astro (static output), TypeScript, plain CSS</td></tr>
+      <tr><td>Commerce</td><td>Shopify development store + Headless sales channel</td></tr>
+      <tr><td>API</td><td>Storefront GraphQL API: products at build time, Cart API in the browser</td></tr>
+      <tr><td>Checkout</td><td>Shopify hosted checkout (test mode)</td></tr>
+      <tr><td>Hosting</td><td>Static files on Hostinger, under <code>/demos/brew-haven/</code></td></tr>
+    </tbody>
+  </table>
+
+  <h2>What a developer should look at</h2>
+  <ol>
+    <li><a href={`${base}code/architecture/`}>Architecture</a>: how data moves between Shopify, the build and the browser.</li>
+    <li><a href={`${base}code/files/`}>Source code</a>: the real files from this site, with notes.</li>
+    <li><a href={`${base}code/process/`}>Build process</a>: the steps I followed and the problems I solved.</li>
+  </ol>
+
+  <p class="status">This is a portfolio demo built by Amit Jyoti Shaw. It is not a real shop.</p>
+</CodeLayout>

@@ -1,0 +1,43 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard, { type ProductCardData } from '../components/ProductCard.astro';
+import { storefront } from '../lib/shopify';
+import { ALL_PRODUCTS } from '../lib/queries';
+
+const { products } = await storefront<{ products: { nodes: ProductCardData[] } }>(ALL_PRODUCTS);
+
+// Filter chips come from product tags, so a merchant adds a filter by tagging a product in Shopify.
+const FILTERS: [string, string][] = [
+  ['all', 'All'], ['single-origin', 'Single origin'], ['blend', 'Blends'],
+  ['light-roast', 'Light'], ['medium-roast', 'Medium'], ['dark-roast', 'Dark'],
+  ['decaf', 'Decaf'], ['gear', 'Brewing gear'],
+];
+---
+<Base title="Shop" current="shop">
+  <div class="wrap">
+    <div class="section-title"><h2>Shop</h2><span class="status" data-count>{products.nodes.length} products</span></div>
+    <div class="filters" role="group" aria-label="Filter products">
+      {FILTERS.map(([tag, label]) => <button class="chip" type="button" data-filter={tag} aria-pressed={tag === 'all' ? 'true' : 'false'}>{label}</button>)}
+    </div>
+    <div class="grid" data-grid>{products.nodes.map((p) => <ProductCard product={p} />)}</div>
+  </div>
+</Base>
+
+<script>
+  // Client-side filtering: no extra API calls, the cards are already on the page.
+  const chips = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
+  const cards = document.querySelectorAll<HTMLElement>('[data-grid] .card');
+  const count = document.querySelector('[data-count]')!;
+
+  chips.forEach((chip) => chip.addEventListener('click', () => {
+    const tag = chip.dataset.filter!;
+    chips.forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+    let shown = 0;
+    cards.forEach((card) => {
+      const match = tag === 'all' || card.dataset.tags!.split(',').includes(tag);
+      card.hidden = !match;
+      if (match) shown++;
+    });
+    count.textContent = `${shown} products`;
+  }));
+</script>

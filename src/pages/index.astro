@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import ProductCard, { type ProductCardData } from '../components/ProductCard.astro';
+import { storefront } from '../lib/shopify';
+import { ALL_PRODUCTS } from '../lib/queries';
+
+// Runs once at build time. The deployed page is plain HTML.
+const { products } = await storefront<{ products: { nodes: ProductCardData[] } }>(ALL_PRODUCTS);
+const coffee = products.nodes.filter((p) => !p.tags.includes('gear') && !p.tags.includes('mug') && !p.tags.includes('bundle'));
+const gear = products.nodes.filter((p) => !coffee.includes(p));
+const base = import.meta.env.BASE_URL;
+const hero = coffee[0]?.featuredImage?.url;
+---
+<Base title="Fresh Indian coffee" current="home">
+  <div class="wrap">
+    <section class="hero">
+      <div>
+        <h1>Freshly roasted Indian coffee, ground the way you brew.</h1>
+        <p>Single-origin beans from Chikmagalur, Coorg and Araku Valley. Pick your size and grind, and we roast it the same week.</p>
+        <p><a class="btn" href={`${base}shop/`}>Shop coffee</a> <a class="btn btn-ghost" href={`${base}code/`}>See how it's built</a></p>
+      </div>
+      {hero && <img src={`${hero}&width=900`} alt="Coffee beans in a sack" width="900" height="1125" fetchpriority="high" />}
+    </section>
+
+    <div class="section-title"><h2>Our coffees</h2><a href={`${base}shop/`}>View all →</a></div>
+    <div class="grid">{coffee.map((p) => <ProductCard product={p} />)}</div>
+
+    <div class="section-title"><h2>Brewing gear</h2></div>
+    <div class="grid">{gear.map((p) => <ProductCard product={p} />)}</div>
+  </div>
+</Base>

@@ -1,0 +1,46 @@
+---
+import CodeLayout from '../../layouts/CodeLayout.astro';
+---
+<CodeLayout title="Build process" page="process">
+  <h1>Build process</h1>
+
+  <h2>1. Set up the store</h2>
+  <ul>
+    <li>Created a Shopify development store from my Partner account.</li>
+    <li>Wrote the catalogue as a CSV (10 products: 6 coffees with <em>Size × Grind</em> variants, 4 gear items) and imported it, so the data is repeatable and can be checked in Git.</li>
+    <li>Installed Shopify's <strong>Headless</strong> sales channel to get a public Storefront API token.</li>
+  </ul>
+
+  <h2>2. Build the data layer first</h2>
+  <ul>
+    <li>Wrote <code>shopify.ts</code> (fetch + error handling) and <code>queries.ts</code> before any UI.</li>
+    <li>Tested each query against the store so the page code only renders data and never shapes it.</li>
+  </ul>
+
+  <h2>3. Pages</h2>
+  <ul>
+    <li>Home and Shop list products from one query. Shop filters by tag in the browser.</li>
+    <li>Product pages are generated with <code>getStaticPaths()</code>. The variant picker matches the checked options to a variant ID locally.</li>
+  </ul>
+
+  <h2>4. Cart</h2>
+  <ul>
+    <li>Used the Storefront <strong>Cart API</strong> rather than building my own cart, so prices, stock and discounts stay correct.</li>
+    <li>Components talk through one browser event (<code>cart:updated</code>) instead of a state library. That's enough for a site this size.</li>
+  </ul>
+
+  <h2>Problems I solved</h2>
+  <ul>
+    <li><strong>GraphQL errors return HTTP 200.</strong> The client checks <code>json.errors</code> as well as the status code.</li>
+    <li><strong>Expired carts.</strong> If Shopify returns no cart for a saved ID, the ID is cleared and a new cart starts on the next add.</li>
+    <li><strong>Sub-folder hosting.</strong> All links use <code>import.meta.env.BASE_URL</code>, so the site works under <code>/demos/brew-haven/</code>.</li>
+    <li><strong>Image weight.</strong> Shopify's CDN resizes on the fly (<code>&amp;width=600</code>), so cards load small images.</li>
+  </ul>
+
+  <h2>What I would add for a real client</h2>
+  <ul>
+    <li>A rebuild webhook, so a product change in Shopify triggers a new deploy.</li>
+    <li>Collections and search through the Storefront API.</li>
+    <li>Customer accounts through the Customer Account API.</li>
+  </ul>
+</CodeLayout>

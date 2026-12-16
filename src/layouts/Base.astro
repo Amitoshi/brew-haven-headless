@@ -1,0 +1,48 @@
+---
+import '../styles/global.css';
+import CartDrawer from '../components/CartDrawer.astro';
+
+interface Props { title: string; description?: string; current?: 'home' | 'shop' | 'code'; }
+const { title, description = 'Brew Haven: a headless Shopify demo store built with Astro.', current } = Astro.props;
+const base = import.meta.env.BASE_URL; // "/demos/brew-haven/"
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title} · Brew Haven (demo)</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href={`${base}favicon.svg`} type="image/svg+xml" />
+  </head>
+  <body>
+    <div class="demo-bar">
+      Demo store built by Amit Jyoti Shaw: headless Shopify + Astro. Test payments only.
+      <a href={`${base}code/`}>See how it's built →</a>
+    </div>
+    <header class="site-header">
+      <div class="wrap">
+        <a class="logo" href={base}>Brew<span>Haven</span></a>
+        <nav class="nav" aria-label="Main">
+          <a href={base} aria-current={current === 'home' ? 'page' : undefined}>Home</a>
+          <a href={`${base}shop/`} aria-current={current === 'shop' ? 'page' : undefined}>Shop</a>
+          <a href={`${base}code/`} aria-current={current === 'code' ? 'page' : undefined}>See the code</a>
+        </nav>
+        <button class="cart-btn" type="button" data-cart-open aria-label="Open cart">Cart <b data-cart-count>0</b></button>
+      </div>
+    </header>
+
+    <main><slot /></main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        Brew Haven is a portfolio demo, not a real shop. Product data comes live from a Shopify
+        development store through the Storefront API. Photos: Unsplash.
+        · <a href="https://vexoriaai.com/">Back to Amit's portfolio</a>
+      </div>
+    </footer>
+
+    <CartDrawer />
+  </body>
+</html>

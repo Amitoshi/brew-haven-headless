@@ -1,0 +1,87 @@
+---
+// Cart drawer. Markup is static; the <script> below fills it from the Shopify cart.
+---
+<div class="scrim" data-cart-scrim data-open="false"></div>
+<aside class="drawer" data-cart-drawer data-open="false" aria-label="Cart" aria-hidden="true">
+  <header>
+    <strong>Your cart</strong>
+    <button class="cart-btn" type="button" data-cart-close aria-label="Close cart">✕</button>
+  </header>
+  <div class="lines" data-cart-lines><p class="status">Your cart is empty.</p></div>
+  <footer>
+    <div style="display:flex;justify-content:space-between"><span>Subtotal</span><strong data-cart-subtotal>₹0</strong></div>
+    <a class="btn" data-cart-checkout href="#" aria-disabled="true">Checkout on Shopify</a>
+    <small style="color:var(--muted)">Checkout runs on Shopify's hosted checkout (test mode).</small>
+  </footer>
+</aside>
+
+<script>
+  import { getCart, updateLine, type Cart } from '../lib/cart';
+  import { money } from '../lib/shopify';
+
+  const drawer = document.querySelector<HTMLElement>('[data-cart-drawer]')!;
+  const scrim = document.querySelector<HTMLElement>('[data-cart-scrim]')!;
+  const linesEl = document.querySelector<HTMLElement>('[data-cart-lines]')!;
+  const subtotalEl = document.querySelector<HTMLElement>('[data-cart-subtotal]')!;
+  const checkout = document.querySelector<HTMLAnchorElement>('[data-cart-checkout]')!;
+
+  function setOpen(open: boolean) {
+    drawer.dataset.open = String(open);
+    scrim.dataset.open = String(open);
+    drawer.setAttribute('aria-hidden', String(!open));
+  }
+
+  function escapeHtml(s: string) {
+    return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!);
+  }
+
+  function render(cart: Cart | null) {
+    const count = cart?.totalQuantity ?? 0;
+    document.querySelectorAll('[data-cart-count]').forEach((el) => (el.textContent = String(count)));
+
+    if (!cart || cart.lines.nodes.length === 0) {
+      linesEl.innerHTML = '<p class="status">Your cart is empty.</p>';
+      subtotalEl.textContent = '₹0';
+      checkout.setAttribute('aria-disabled', 'true');
+      checkout.href = '#';
+      return;
+    }
+
+    linesEl.innerHTML = cart.lines.nodes.map((line) => {
+      const m = line.merchandise;
+      const variant = m.title === 'Default Title' ? '' : `<div class="status">${escapeHtml(m.title)}</div>`;
+      return `
+        <div class="line">
+          ${m.image ? `<img src="${m.image.url}&width=128" alt="">` : '<div></div>'}
+          <div><strong>${escapeHtml(m.product.title)}</strong>${variant}
+            <div class="qty">
+              <button type="button" data-line="${line.id}" data-qty="${line.quantity - 1}" aria-label="Decrease">−</button>
+              <span>${line.quantity}</span>
+              <button type="button" data-line="${line.id}" data-qty="${line.quantity + 1}" aria-label="Increase">+</button>
+            </div>
+          </div>
+          <div class="price">${money(m.price)}</div>
+        </div>`;
+    }).join('');
+    subtotalEl.textContent = money(cart.cost.subtotalAmount);
+    checkout.href = cart.checkoutUrl;
+    checkout.removeAttribute('aria-disabled');
+  }
+
+  linesEl.addEventListener('click', async (e) => {
+    const btn = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-line]');
+    if (!btn) return;
+    btn.disabled = true;
+    await updateLine(btn.dataset.line!, Number(btn.dataset.qty));
+  });
+
+  document.querySelectorAll('[data-cart-open]').forEach((b) => b.addEventListener('click', () => setOpen(true)));
+  document.querySelector('[data-cart-close]')!.addEventListener('click', () => setOpen(false));
+  scrim.addEventListener('click', () => setOpen(false));
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && setOpen(false));
+
+  window.addEventListener('cart:updated', (e) => render((e as CustomEvent<Cart | null>).detail));
+  window.addEventListener('cart:open', () => setOpen(true));
+
+  getCart().then(render).catch(() => render(null));
+</script>

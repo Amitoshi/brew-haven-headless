@@ -1,0 +1,66 @@
+---
+import CodeLayout from '../../layouts/CodeLayout.astro';
+---
+<CodeLayout title="Architecture" page="architecture">
+  <h1>Architecture</h1>
+  <p>Two paths touch Shopify: the <strong>build</strong> (read-only, once per deploy) and the <strong>browser</strong> (cart only).</p>
+
+  <div class="diagram">
+    <svg viewBox="0 0 760 330" width="100%" role="img" aria-label="Architecture diagram">
+      <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2b1d14"/></marker></defs>
+      <g font-family="system-ui" font-size="13" fill="#2b1d14">
+        <rect x="20" y="30" width="200" height="90" rx="12" fill="#f3e7da" stroke="#2b1d14"/>
+        <text x="120" y="62" text-anchor="middle" font-weight="700">Shopify dev store</text>
+        <text x="120" y="82" text-anchor="middle">Products · Prices · Stock</text>
+        <text x="120" y="100" text-anchor="middle">Cart · Checkout</text>
+
+        <rect x="290" y="30" width="190" height="90" rx="12" fill="#fff" stroke="#2b1d14"/>
+        <text x="385" y="62" text-anchor="middle" font-weight="700">astro build</text>
+        <text x="385" y="82" text-anchor="middle">Runs GraphQL queries</text>
+        <text x="385" y="100" text-anchor="middle">Writes static HTML</text>
+
+        <rect x="550" y="30" width="190" height="90" rx="12" fill="#fff" stroke="#2b1d14"/>
+        <text x="645" y="62" text-anchor="middle" font-weight="700">Hostinger</text>
+        <text x="645" y="82" text-anchor="middle">/demos/brew-haven/</text>
+        <text x="645" y="100" text-anchor="middle">Static files only</text>
+
+        <rect x="290" y="210" width="190" height="90" rx="12" fill="#fff" stroke="#b5562b"/>
+        <text x="385" y="242" text-anchor="middle" font-weight="700">Visitor's browser</text>
+        <text x="385" y="262" text-anchor="middle">Reads HTML · runs cart.ts</text>
+        <text x="385" y="280" text-anchor="middle">Cart ID in localStorage</text>
+
+        <line x1="220" y1="75" x2="288" y2="75" stroke="#2b1d14" marker-end="url(#a)"/>
+        <text x="254" y="66" text-anchor="middle" font-size="11">products</text>
+        <line x1="480" y1="75" x2="548" y2="75" stroke="#2b1d14" marker-end="url(#a)"/>
+        <text x="514" y="66" text-anchor="middle" font-size="11">upload</text>
+        <line x1="645" y1="120" x2="482" y2="230" stroke="#2b1d14" marker-end="url(#a)"/>
+        <text x="590" y="185" font-size="11">page load</text>
+        <path d="M290 255 C 180 255, 120 200, 120 122" fill="none" stroke="#b5562b" marker-end="url(#a)"/>
+        <text x="130" y="210" font-size="11" fill="#b5562b">cartCreate / cartLinesAdd</text>
+        <text x="130" y="226" font-size="11" fill="#b5562b">→ checkoutUrl</text>
+      </g>
+    </svg>
+  </div>
+
+  <h2>Build time (read-only)</h2>
+  <ul>
+    <li><code>src/pages/index.astro</code> and <code>shop.astro</code> run the <code>AllProducts</code> query.</li>
+    <li><code>src/pages/products/[handle].astro</code> uses <code>getStaticPaths()</code> to create one page per product, then runs <code>ProductByHandle</code>.</li>
+    <li>The variant list (options, price, stock) goes into the page as a small JSON block, so switching size or grind needs no API call.</li>
+  </ul>
+
+  <h2>In the browser (cart)</h2>
+  <ul>
+    <li><code>src/lib/cart.ts</code> calls <code>cartCreate</code> on the first add, then <code>cartLinesAdd</code> and <code>cartLinesUpdate</code>.</li>
+    <li>Only the cart ID is stored locally. The cart itself lives in Shopify, so prices and stock are always correct.</li>
+    <li>After every change, Shopify returns the full cart and the UI re-renders from it through a <code>cart:updated</code> event.</li>
+    <li>"Checkout" sends the shopper to Shopify's hosted checkout (<code>checkoutUrl</code>).</li>
+  </ul>
+
+  <h2>Security notes</h2>
+  <ul>
+    <li>The Storefront token is a <strong>public</strong> token with read and cart scopes only. It can't read orders or customers.</li>
+    <li>No Admin API token is used in this site.</li>
+    <li>Product HTML comes from Shopify (trusted). Cart text is escaped before it goes into the page.</li>
+  </ul>
+</CodeLayout>

@@ -1,0 +1,21 @@
+---
+import Base from './Base.astro';
+interface Props { title: string; page: 'overview' | 'architecture' | 'files' | 'process'; }
+const { title, page } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const links: [typeof page, string, string][] = [
+  ['overview', 'Overview', 'code/'],
+  ['architecture', 'Architecture', 'code/architecture/'],
+  ['files', 'Source code', 'code/files/'],
+  ['process', 'Build process', 'code/process/'],
+];
+---
+<Base title={title} current="code">
+  <div class="wrap code-layout">
+    <nav class="code-nav" aria-label="Code pages">
+      {links.map(([key, label, href]) => <a href={`${base}${href}`} aria-current={page === key ? 'page' : undefined}>{label}</a>)}
+      <a href="https://github.com/Amitoshi/brew-haven-headless" target="_blank" rel="noopener">GitHub repo ↗</a>
+    </nav>
+    <article class="prose"><slot /></article>
+  </div>
+</Base>

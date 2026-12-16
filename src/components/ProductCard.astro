@@ -1,0 +1,32 @@
+---
+import { money } from '../lib/shopify';
+
+export interface ProductCardData {
+  handle: string;
+  title: string;
+  productType: string;
+  tags: string[];
+  featuredImage: { url: string; altText: string | null; width: number; height: number } | null;
+  priceRange: { minVariantPrice: { amount: string; currencyCode: string } };
+  compareAtPriceRange: { minVariantPrice: { amount: string; currencyCode: string } };
+}
+
+const { product } = Astro.props as { product: ProductCardData };
+const base = import.meta.env.BASE_URL;
+const from = product.priceRange.minVariantPrice;
+const compare = product.compareAtPriceRange.minVariantPrice;
+const onSale = Number(compare.amount) > Number(from.amount);
+// Shopify's CDN resizes images from URL params, so we ask for the size we need.
+const img = product.featuredImage ? `${product.featuredImage.url}&width=600` : null;
+---
+<a class="card" href={`${base}products/${product.handle}/`} data-tags={product.tags.join(',')}>
+  {img && <img src={img} alt={product.featuredImage?.altText ?? product.title} width="600" height="600" loading="lazy" />}
+  <div class="body">
+    <div class="type">{product.productType}</div>
+    <h3>{product.title}</h3>
+    <div class="price">
+      {product.tags.includes('gear') || product.tags.includes('mug') || product.tags.includes('bundle') ? '' : 'From '}{money(from)}
+      {onSale && <s>{money(compare)}</s>}
+    </div>
+  </div>
+</a>

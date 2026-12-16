@@ -1,0 +1,60 @@
+---
+import { Code } from 'astro:components';
+import CodeLayout from '../../layouts/CodeLayout.astro';
+
+// The real source files of this site, read at build time.
+import shopifyTs from '../../lib/shopify.ts?raw';
+import queriesTs from '../../lib/queries.ts?raw';
+import cartTs from '../../lib/cart.ts?raw';
+import productPage from '../products/[handle].astro?raw';
+import shopPage from '../shop.astro?raw';
+import config from '../../../astro.config.mjs?raw';
+
+const files = [
+  { path: 'src/lib/shopify.ts', lang: 'ts', code: shopifyTs, note: 'One fetch helper for every Storefront API call. GraphQL returns HTTP 200 even on errors, so it checks the errors array too.' },
+  { path: 'src/lib/queries.ts', lang: 'ts', code: queriesTs, note: 'All GraphQL in one place. Fragments keep the product shape the same on every page.' },
+  { path: 'src/lib/cart.ts', lang: 'ts', code: cartTs, note: 'Browser cart. It stores only the cart ID and lets Shopify be the source of truth.' },
+  { path: 'src/pages/products/[handle].astro', lang: 'astro', code: productPage, note: 'Static product page plus a small variant picker. Option changes are matched locally, with no extra API calls.' },
+  { path: 'src/pages/shop.astro', lang: 'astro', code: shopPage, note: 'Filters come from Shopify product tags, so the merchant controls them from the admin.' },
+  { path: 'astro.config.mjs', lang: 'js', code: config, note: 'Static build served from a sub-folder of the portfolio.' },
+] as const;
+
+const tree = `brew-haven-headless/
+├─ astro.config.mjs        static build, base /demos/brew-haven/
+├─ .env.example            store domain + public Storefront token
+├─ public/
+│  └─ favicon.svg
+└─ src/
+   ├─ lib/
+   │  ├─ shopify.ts        Storefront API client + money()
+   │  ├─ queries.ts        GraphQL queries, cart mutations
+   │  └─ cart.ts           browser cart (create / add / update)
+   ├─ layouts/
+   │  ├─ Base.astro        header, demo notice, footer, cart drawer
+   │  └─ CodeLayout.astro  the "See the code" pages
+   ├─ components/
+   │  ├─ ProductCard.astro
+   │  └─ CartDrawer.astro  drawer UI, listens for cart:updated
+   ├─ pages/
+   │  ├─ index.astro       home
+   │  ├─ shop.astro        all products + tag filters
+   │  ├─ products/[handle].astro
+   │  └─ code/             these pages
+   └─ styles/global.css`;
+---
+<CodeLayout title="Source code" page="files">
+  <h1>Source code</h1>
+  <p>These are the actual files this site is built from, loaded at build time so they always match what's running.</p>
+
+  <h2>File structure</h2>
+  <div class="tree">{tree}</div>
+
+  <h2>Key files</h2>
+  {files.map((f) => (
+    <section>
+      <div class="file-label">{f.path}</div>
+      <Code code={f.code} lang={f.lang} theme="github-dark" />
+      <p>{f.note}</p>
+    </section>
+  ))}
+</CodeLayout>
