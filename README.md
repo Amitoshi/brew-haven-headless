@@ -2,8 +2,8 @@
 
 A portfolio demo by **Amit Jyoti Shaw**. Brew Haven is a fictional coffee shop. Shopify keeps the products, cart and checkout, and the storefront is a separate, static **Astro** site that talks to Shopify through the **Storefront GraphQL API**.
 
-**Live demo:** https://vexoriaai.com/demos/brew-haven/
-**How it's built (architecture, code, process):** https://vexoriaai.com/demos/brew-haven/code/
+**Live demo:** https://amitjyotishaw.com/demos/brew-haven/
+**How it's built (architecture, code, process):** https://amitjyotishaw.com/demos/brew-haven/code/
 
 ## What it shows
 - Product data pulled from Shopify **at build time**, so every page is plain HTML.
