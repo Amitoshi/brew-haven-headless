@@ -1,5 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
+import ProductCard, { type ProductCardData } from '../../components/ProductCard.astro';
 import { storefront, money } from '../../lib/shopify';
 import { ALL_PRODUCTS, PRODUCT_BY_HANDLE } from '../../lib/queries';
 
@@ -24,6 +25,16 @@ export async function getStaticPaths() {
 
 const { handle } = Astro.params;
 const { product } = await storefront<{ product: Product }>(PRODUCT_BY_HANDLE, { handle });
+const { products: all } = await storefront<{ products: { nodes: ProductCardData[] } }>(ALL_PRODUCTS);
+const base = import.meta.env.BASE_URL;
+
+// "You may also like": same product type or shared tags first, then fill up with the rest.
+const score = (p: ProductCardData) => (p.productType === product.productType ? 2 : 0) + p.tags.filter((t) => product.tags.includes(t)).length;
+const related = all.nodes.filter((p) => p.handle !== product.handle).sort((a, b) => score(b) - score(a)).slice(0, 4);
+
+// Coffee and gear get different info tabs.
+const isGear = ['gear', 'mug', 'bundle'].some((t) => product.tags.includes(t));
+const roast = product.tags.find((t) => t.endsWith('-roast'))?.replace('-roast', '');
 const first = product.variants.nodes.find((v) => v.availableForSale) ?? product.variants.nodes[0];
 const hasOptions = !(product.options.length === 1 && product.options[0].optionValues[0]?.name === 'Default Title');
 
@@ -38,6 +49,9 @@ const variantsForClient = product.variants.nodes.map((v) => ({
 ---
 <Base title={product.title} description={product.title}>
   <div class="wrap">
+    <nav class="crumbs" aria-label="Breadcrumb">
+      <a href={base}>Home</a> <span aria-hidden="true">/</span> <a href={`${base}shop/`}>Shop</a> <span aria-hidden="true">/</span> <span>{product.title}</span>
+    </nav>
     <section class="pdp">
       <div class="gallery">
         {product.images.nodes.map((img, i) => (
@@ -66,15 +80,85 @@ const variantsForClient = product.variants.nodes.map((v) => ({
             </div>
           ))}
           <input type="hidden" name="variantId" value={first.id} />
-          <button class="btn" type="submit" data-add>Add to cart</button>
+          <div class="buy-row">
+            <div class="qty" aria-label="Quantity">
+              <button type="button" data-qty="-1" aria-label="Decrease quantity">−</button>
+              <input type="number" name="qty" value="1" min="1" max="20" inputmode="numeric" aria-label="Quantity" />
+              <button type="button" data-qty="1" aria-label="Increase quantity">+</button>
+            </div>
+            <button class="btn" type="submit" data-add>Add to cart</button>
+          </div>
           <p class="status" data-status role="status"></p>
         </form>
+
+        <ul class="perks">
+          <li><b>{isGear ? 'Ships in 1–2 days' : 'Roasted to order'}</b><span>{isGear ? 'Packed and dispatched from our studio' : 'Roasted the week it ships, for peak flavour'}</span></li>
+          <li><b>Free shipping over ₹999</b><span>Flat ₹79 below that</span></li>
+          <li><b>Easy returns</b><span>{isGear ? '30 days, unused and in box' : 'Not happy with a bag? We replace it'}</span></li>
+        </ul>
 
         <div class="desc" set:html={product.descriptionHtml} />
       </div>
     </section>
+
+    <section class="info" aria-label="Product information">
+      <details open>
+        <summary>Details</summary>
+        <ul class="facts">
+          <li><span>Type</span><b>{product.productType}</b></li>
+          {roast && <li><span>Roast</span><b>{roast[0].toUpperCase() + roast.slice(1)}</b></li>}
+          {hasOptions && product.options.map((o) => <li><span>{o.name}</span><b>{o.optionValues.map((v) => v.name).join(' · ')}</b></li>)}
+          <li><span>Tags</span><b>{product.tags.join(', ')}</b></li>
+        </ul>
+      </details>
+      {isGear ? (
+        <details>
+          <summary>Care and use</summary>
+          <p>Rinse with warm water after each use and dry fully before storing. Hand wash is best for anything with wood or a coating. Check the product description for its exact size and capacity.</p>
+        </details>
+      ) : (
+        <details>
+          <summary>How to brew</summary>
+          <ul>
+            <li><b>Pour-over:</b> 15 g coffee, 250 ml water at 94°C, medium-fine grind, about 3 minutes.</li>
+            <li><b>French press:</b> 30 g coffee, 500 ml water, coarse grind, steep 4 minutes, then press.</li>
+            <li><b>Espresso:</b> 18 g in, about 36 g out, in 25–30 seconds.</li>
+          </ul>
+          <p>Use within 4–6 weeks of the roast date, and keep the bag sealed away from light and heat.</p>
+        </details>
+      )}
+      <details>
+        <summary>Shipping and returns</summary>
+        <p>Orders ship from Monday to Friday. Free shipping on orders over ₹999; a flat ₹79 below that. {isGear ? 'Unused gear can be returned within 30 days in its original box.' : 'If a bag arrives damaged or tastes wrong, write to us and we replace it.'}</p>
+      </details>
+      <details>
+        <summary>Questions</summary>
+        <dl class="faq">
+          <dt>Can I change my order after paying?</dt><dd>Yes, within 2 hours, before it's packed.</dd>
+          {!isGear && <><dt>Whole bean or ground?</dt><dd>Whole bean keeps its flavour longest. Grind just before brewing.</dd></>}
+          <dt>Do you ship to my country?</dt><dd>This is a demo store, so no real orders are shipped. Checkout runs in Shopify's test mode.</dd>
+        </dl>
+      </details>
+    </section>
+
+    {related.length > 0 && (
+      <section class="related">
+        <div class="section-title"><h2>You may also like</h2><a href={`${base}shop/`}>View all</a></div>
+        <div class="grid">{related.map((p) => <ProductCard product={p} />)}</div>
+      </section>
+    )}
+
+    <section class="related" data-recent hidden>
+      <div class="section-title"><h2>Recently viewed</h2></div>
+      <div class="grid recent-grid" data-recent-grid></div>
+    </section>
   </div>
 </Base>
+
+<script is:inline type="application/json" id="this-product" set:html={JSON.stringify({
+  handle: product.handle, title: product.title, type: product.productType,
+  img: product.images.nodes[0] ? `${product.images.nodes[0].url}&width=400` : '', price: money(first.price), href: `${base}products/${product.handle}/`,
+})}></script>
 
 <script is:inline type="application/json" id="variants" set:html={JSON.stringify(variantsForClient)}></script>
 
@@ -105,13 +189,43 @@ const variantsForClient = product.variants.nodes.map((v) => ({
     status.textContent = '';
   }
 
+  // Quantity stepper
+  const qtyInput = form.querySelector<HTMLInputElement>('input[name="qty"]')!;
+  const qtyValue = () => Math.min(20, Math.max(1, parseInt(qtyInput.value, 10) || 1));
+  form.querySelectorAll<HTMLButtonElement>('[data-qty]').forEach((b) => b.addEventListener('click', () => {
+    qtyInput.value = String(Math.min(20, Math.max(1, qtyValue() + Number(b.dataset.qty))));
+  }));
+  qtyInput.addEventListener('change', () => { qtyInput.value = String(qtyValue()); });
+
+  // Recently viewed: kept in this browser only (localStorage), newest first, max 8.
+  type Recent = { handle: string; title: string; type: string; img: string; price: string; href: string };
+  const me: Recent = JSON.parse(document.getElementById('this-product')!.textContent!);
+  let recent: Recent[] = [];
+  try { recent = JSON.parse(localStorage.getItem('bh.recent') || '[]'); } catch { recent = []; }
+  const others = recent.filter((r) => r.handle !== me.handle).slice(0, 4);
+  if (others.length) {
+    const grid = document.querySelector<HTMLElement>('[data-recent-grid]')!;
+    for (const r of others) {
+      const a = document.createElement('a');
+      a.className = 'card'; a.href = r.href;
+      if (r.img) { const i = document.createElement('img'); i.src = r.img; i.alt = r.title; i.width = 400; i.height = 400; i.loading = 'lazy'; a.append(i); }
+      const body = document.createElement('div'); body.className = 'body';
+      const t = document.createElement('div'); t.className = 'type'; t.textContent = r.type;
+      const h = document.createElement('h3'); h.textContent = r.title;
+      const p = document.createElement('div'); p.className = 'price'; p.textContent = r.price;
+      body.append(t, h, p); a.append(body); grid.append(a);
+    }
+    document.querySelector<HTMLElement>('[data-recent]')!.hidden = false;
+  }
+  try { localStorage.setItem('bh.recent', JSON.stringify([me, ...recent.filter((r) => r.handle !== me.handle)].slice(0, 8))); } catch {}
+
   form.addEventListener('change', sync);
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     addBtn.disabled = true;
     status.textContent = 'Adding…';
     try {
-      await addToCart(idInput.value, 1);
+      await addToCart(idInput.value, qtyValue());
       status.textContent = 'Added to cart.';
       window.dispatchEvent(new Event('cart:open'));
     } catch (err) {
